@@ -82,8 +82,35 @@ class KrishiAIDaemon:
         
         # Check foliar plausibility (reject lens cap, black frame, all-white surface)
         r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+        green_mask = (g > 35) & (g > r) & (g > b)
+        green_ratio = float(np.mean(green_mask))
+        skin_mask = (r > 95) & (g > 40) & (b > 20) & (r > g) & (g > b) & ((r - g) > 12) & ((r - b) > 20)
+        skin_ratio = float(np.mean(skin_mask))
+        nec_mask = (~green_mask) & (r > 40) & (g > 30) & (b < 110) & (r >= g) & ((r - g) < 45) & ((r + g) > (2.2 * b))
+        nec_ratio = float(np.mean(nec_mask))
+
+        # Distinguish smooth human skin / bare soil from textured necrotic blight lesions
+        lum = arr.mean(axis=2)
+        brown_mask = skin_mask | nec_mask
+        brown_cnt = int(np.sum(brown_mask))
+        if brown_cnt > 100:
+            gx_b = np.zeros_like(lum)
+            gy_b = np.zeros_like(lum)
+            gx_b[:, 1:] = np.abs(lum[:, 1:] - lum[:, :-1])
+            gy_b[1:, :] = np.abs(lum[1:, :] - lum[:-1, :])
+            brown_grad_mean = float(np.sum((gx_b + gy_b)[brown_mask])) / brown_cnt
+            brown_lum_mean = float(np.sum(lum[brown_mask])) / brown_cnt
+        else:
+            brown_grad_mean = 0.0
+            brown_lum_mean = 255.0
+        necrotic_dominant = (nec_ratio > 0.25) and (brown_grad_mean > 18.0) and (brown_lum_mean < 135.0)
+
         is_foliar = ((g > r * 0.95) & (g > b * 1.05)) | ((r > 60) & (g > 50) & (b < 80))
         foliar_ratio = float(np.mean(is_foliar))
+
+        if skin_ratio > 0.12 and green_ratio < 0.08 and not necrotic_dominant:
+            self._reject_reason = "skin"
+            return None, foliar_ratio
         
         # Check peripheral dark void fraction (unshielded night flash / off-center leaf)
         dark_fraction = float(np.mean((r < 35) & (g < 35) & (b < 35)))
@@ -147,6 +174,18 @@ class KrishiAIDaemon:
                     "status": "UNCERTAIN",
                     "organic": "Center camera wand shroud directly over leaf surface",
                     "chemical": "Ensure optical shroud blocks peripheral background",
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
+                    "probabilities": []
+                }
+            if getattr(self, "_reject_reason", None) == "skin":
+                return {
+                    "crop": "Invalid",
+                    "disease": "No Leaf Detected",
+                    "pathogen": "Human skin, hand, or bare soil detected in frame",
+                    "confidence": 0.0,
+                    "status": "UNCERTAIN",
+                    "organic": "Position the optical shroud squarely over a tomato or potato leaf",
+                    "chemical": "No spray action: no leaf tissue verified in frame",
                     "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
                     "probabilities": []
                 }
