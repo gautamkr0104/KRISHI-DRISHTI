@@ -33,8 +33,8 @@ MicroclimateRiskLevel MicroclimateTracker::update(uint32_t nowMs, float tempC, f
   lastRiskUpdateMs = nowMs;
 
   // Epidemiological Microclimate Rule for Late Blight (Phytophthora infestans):
-  // Favorable foliar sporulation requires relative humidity >= 85% and temperature 15°C to 22°C.
-  if (humPct >= 85.0f && tempC >= 15.0f && tempC <= 22.0f) {
+  // Favorable foliar sporulation requires relative humidity >= 85% and temperature 15°C to 24.5°C.
+  if (humPct >= 85.0f && tempC >= 15.0f && tempC <= 24.5f) {
     if (highRiskContinuousStartMs == 0) {
       highRiskContinuousStartMs = nowMs;
     }

@@ -3,7 +3,9 @@ numpy>=1.24.0
 Pillow>=10.0.0
 
 # Install ONE of the following TFLite runtimes depending on your platform:
-# - For Raspberry Pi / Termux / Linux ARM64 (lightweight): tflite-runtime>=2.14.0
-# - For Windows / macOS / x86_64 Desktop: tensorflow>=2.15.0
-tflite-runtime>=2.14.0; platform_system == "Linux"
-tensorflow>=2.15.0; platform_system != "Linux"
+# - For Python 3.12+ / lightweight cross-platform LiteRT: ai-edge-litert>=1.0.0
+# - For Raspberry Pi / Termux / Linux ARM64: tflite-runtime>=2.14.0
+# - For full TensorFlow desktop: tensorflow>=2.15.0
+ai-edge-litert>=1.0.0; python_version >= "3.12"
+tflite-runtime>=2.14.0; platform_system == "Linux" and python_version < "3.12"
+tensorflow>=2.15.0; platform_system != "Linux" and python_version < "3.12"

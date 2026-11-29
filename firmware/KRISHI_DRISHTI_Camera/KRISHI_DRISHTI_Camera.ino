@@ -2,7 +2,7 @@
   ==============================================================================
   KRISHI-DRISHTI (कृषि-दृष्टि) - Official Camera Unit Firmware v2.5.1
   Target Hardware: AI-Thinker ESP32-CAM (ESP-32S) + ESP32-CAM-MB Programmer Shield
-  Optics: OV5640 / OV2640 Dual-Support Auto-Detection (UXGA 1600x1200)
+  Optics: OV5640 / OV2640 / GC2145 Tri-Support Auto-Detection
   Storage: Onboard MicroSD in SD_MMC 1-Bit Mode (DMA Accelerated)
   Networking: SoftAP "KRISHI-DRISHTI" @ 192.168.4.1 (100% Offline Mesh)
   Author: Gautam Kumar / KRISHI-DRISHTI Project
@@ -10,6 +10,7 @@
 */
 
 #include "esp_camera.h"
+#include "img_converters.h"
 #include "FS.h"
 #include "SD_MMC.h"
 #include <WiFi.h>
@@ -1565,6 +1566,31 @@ const char AI_SERVER_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         };
       }
 
+      // Filter 5: Edge-energy texture gate (synced with krishi_ai_daemon.py MIN_EDGE_ENERGY = 3.2)
+      let edgeSum = 0.0;
+      for (let row = 0; row < 127; row++) {
+        const base = row * 128;
+        for (let col = 0; col < 127; col++) {
+          const idx = base + col;
+          const gx = Math.abs(lumArr[idx + 1] - lumArr[idx]);
+          const gy = Math.abs(lumArr[idx + 128] - lumArr[idx]);
+          edgeSum += Math.hypot(gx, gy);
+        }
+      }
+      const edgeEnergy = edgeSum / (127 * 127);
+      if (edgeEnergy < 3.2) {
+        return {
+          crop: "Invalid",
+          disease: "Flat Surface / No Leaf Texture",
+          pathogen: "Green surface lacks leaf venation structure (paper, wall, or plastic)",
+          confidence: "0.0",
+          status: "UNCERTAIN",
+          organic: "Aim camera at an actual leaf with visible veins and surface texture.",
+          chemical: "No spray action: no leaf tissue verified in frame.",
+          entropy: "0.00"
+        };
+      }
+
       // 3. MobileNetV3 float16 WASM inference
       let probs = [];
       if (modelReady && tfliteModel) {
@@ -1623,8 +1649,8 @@ const char AI_SERVER_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         chemRec = `Withheld: relative humidity is ${Math.round(currentTelemetry.humidity)}%. Late blight spores stay dormant below 85% RH. Fungicide suppressed; inspect for abiotic chlorosis instead.`;
       }
 
-      // Tier 1: high-confidence diagnosis
-      if (maxProb >= 0.50 && entropy <= 1.45 && margin >= 0.12) {
+      // Tier 1: high-confidence diagnosis (synced with krishi_ai_daemon.py H <= 1.20)
+      if (maxProb >= 0.50 && entropy <= 1.20 && margin >= 0.12) {
         return {
           crop: match.crop,
           disease: match.disease,
@@ -1637,21 +1663,7 @@ const char AI_SERVER_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         };
       }
 
-      // Tier 2: suspected diagnosis, chemical withheld
-      if (maxProb >= 0.30 || margin >= 0.05) {
-        return {
-          crop: match.crop,
-          disease: match.disease,
-          pathogen: `${match.pathogen} (early lesion or low contrast sample)`,
-          confidence: confPercent,
-          status: "UNCERTAIN",
-          organic: `Symptoms suggest possible ${match.crop} ${match.disease} (${confPercent}%). Prune isolated symptomatic leaflets and keep the canopy ventilated.`,
-          chemical: `Withheld (low confidence, ${confPercent}%). Do not spray without a second confirming symptom or an agronomist review. Retake the photo in direct sunlight at 10 cm.`,
-          entropy: entropy.toFixed(2)
-        };
-      }
-
-      // Tier 3: out-of-distribution or non-target rejection
+      // Tier 2: out-of-distribution or non-target rejection (no disease guess when uncertain)
       return {
         crop: "Uncertain",
         disease: "Low Confidence",
@@ -2017,10 +2029,31 @@ void findNextScanNumber() {
 }
 
 // --------------------------------------------------
-// CAMERA DRIVER INITIALISATION (OV5640 / OV2640 DUAL)
+// CAMERA DRIVER INITIALISATION (OV5640 / OV2640 / GC2145)
 // --------------------------------------------------
+static bool frameToJpegPayload(camera_fb_t* fb, uint8_t** outBuf, size_t* outLen, bool* outNeedsFree) {
+  if (!fb) return false;
+  if (fb->format == PIXFORMAT_JPEG) {
+    *outBuf = fb->buf;
+    *outLen = fb->len;
+    *outNeedsFree = false;
+    return true;
+  }
+  uint8_t* jpgBuf = nullptr;
+  size_t jpgLen = 0;
+  if (!frame2jpg(fb, 85, &jpgBuf, &jpgLen) || !jpgBuf || jpgLen == 0) {
+    if (jpgBuf) free(jpgBuf);
+    return false;
+  }
+  *outBuf = jpgBuf;
+  *outLen = jpgLen;
+  *outNeedsFree = true;
+  return true;
+}
+
 bool initialiseCamera() {
   Serial.println("[CAM] Initialising image sensor...");
+  esp_camera_deinit(); // Ensure clean state on runtime re-init
   psramAvailable = psramFound();
   Serial.printf("[CAM] PSRAM available: %s\n", psramAvailable ? "YES" : "NO");
 
@@ -2061,8 +2094,22 @@ bool initialiseCamera() {
   }
 
   esp_err_t err = esp_camera_init(&config);
+  if (err == ESP_ERR_NOT_SUPPORTED) {
+    // Non-JPEG sensors (e.g. GC2145 / OV7670) reject PIXFORMAT_JPEG with 0x106: retry RGB565 + software JPEG
+    Serial.println("[CAM] PIXFORMAT_JPEG unsupported (0x106); retrying RGB565 for GC2145...");
+    esp_camera_deinit();
+    delay(30);
+    config.pixel_format = PIXFORMAT_RGB565;
+    config.xclk_freq_hz = 12000000;
+    config.frame_size   = psramAvailable ? FRAMESIZE_SVGA : FRAMESIZE_QVGA;
+    config.fb_location  = psramAvailable ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
+    config.fb_count     = 1;
+    config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY;
+    err = esp_camera_init(&config);
+  }
   if (err != ESP_OK) {
     Serial.printf("[CAM ERROR] esp_camera_init failed: 0x%x\n", err);
+    esp_camera_deinit();
     return false;
   }
 
@@ -2070,7 +2117,8 @@ bool initialiseCamera() {
   if (s != nullptr) {
     if (s->id.PID == 0x5640) sensorModel = "OV5640 (5MP)";
     else if (s->id.PID == 0x2640) sensorModel = "OV2640 (2MP)";
-    else sensorModel = "OmniVision 0x" + String(s->id.PID, HEX);
+    else if (s->id.PID == 0x2145) sensorModel = "GC2145 (2MP RGB)";
+    else sensorModel = "Sensor 0x" + String(s->id.PID, HEX);
 
     Serial.printf("[CAM] Sensor Identified: %s (PID: 0x%04X)\n", sensorModel.c_str(), s->id.PID);
     s->set_brightness(s, 0);
@@ -2078,13 +2126,18 @@ bool initialiseCamera() {
     s->set_saturation(s, 0);
   }
 
-  // Warmup test frame
-  camera_fb_t* fb = esp_camera_fb_get();
-  if (fb) {
-    Serial.printf("[CAM] Test frame OK: %u x %u (%u bytes)\n", fb->width, fb->height, fb->len);
-    esp_camera_fb_return(fb);
-    return true;
+  // Warmup test frame with brief settle
+  delay(80);
+  for (int attempt = 0; attempt < 2; attempt++) {
+    camera_fb_t* fb = esp_camera_fb_get();
+    if (fb) {
+      Serial.printf("[CAM] Test frame OK: %u x %u (%u bytes, fmt=%d)\n", fb->width, fb->height, fb->len, (int)fb->format);
+      esp_camera_fb_return(fb);
+      return true;
+    }
+    delay(50);
   }
+  esp_camera_deinit();
   return false;
 }
 
@@ -2217,7 +2270,7 @@ void handleCapture() {
   }
   if (!cameraReady) {
     server.sendHeader("Access-Control-Allow-Origin", "*");
-    server.send(503, "application/json", "{\"status\":\"error\",\"message\":\"camera_offline\",\"detail\":\"Check OV2640 ribbon\"}");
+    server.send(503, "application/json", "{\"status\":\"error\",\"message\":\"camera_offline\",\"detail\":\"Check camera ribbon\"}");
     return;
   }
 
@@ -2253,6 +2306,16 @@ void handleCapture() {
     return;
   }
 
+  uint8_t* jpgBuf = nullptr;
+  size_t jpgLen = 0;
+  bool jpgNeedsFree = false;
+  if (!frameToJpegPayload(fb, &jpgBuf, &jpgLen, &jpgNeedsFree)) {
+    esp_camera_fb_return(fb);
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(500, "application/json", "{\"status\":\"error\",\"message\":\"jpeg_encode_failed\"}");
+    return;
+  }
+
   // 4. Mirror Frame to Dedicated RAM/PSRAM Buffer for Instant Web/AI Streaming
   if (lastRamFrameBuf != nullptr) {
     free(lastRamFrameBuf);
@@ -2260,13 +2323,13 @@ void handleCapture() {
     lastRamFrameLen = 0;
   }
   if (psramAvailable) {
-    lastRamFrameBuf = (uint8_t*)ps_malloc(fb->len);
+    lastRamFrameBuf = (uint8_t*)ps_malloc(jpgLen);
   } else {
-    lastRamFrameBuf = (uint8_t*)malloc(fb->len);
+    lastRamFrameBuf = (uint8_t*)malloc(jpgLen);
   }
   if (lastRamFrameBuf != nullptr) {
-    memcpy(lastRamFrameBuf, fb->buf, fb->len);
-    lastRamFrameLen = fb->len;
+    memcpy(lastRamFrameBuf, jpgBuf, jpgLen);
+    lastRamFrameLen = jpgLen;
   }
 
   uint32_t nextId = scanCounter + 1;
@@ -2278,24 +2341,25 @@ void handleCapture() {
   if (sdReady) {
     File file = SD_MMC.open(filename, FILE_WRITE);
     if (file) {
-      written = file.write(fb->buf, fb->len);
+      written = file.write(jpgBuf, jpgLen);
       file.close();
     }
-    if (written >= 512 && written == fb->len) {
+    if (written >= 512 && written == jpgLen) {
       scanCounter = nextId;
       Serial.printf("[CAPTURE] Scan #%lu saved to SD (%u bytes)\n", (unsigned long)scanCounter, (unsigned int)written);
     } else {
       Serial.printf("[SD WARN] Frame write partial (%u / %u bytes). Retained in RAM.\n", 
-                    (unsigned int)written, (unsigned int)fb->len);
+                    (unsigned int)written, (unsigned int)jpgLen);
       scanCounter = nextId;
     }
   } else {
     // RAM Mode fallback: AI diagnosis works perfectly without physical SD card!
     scanCounter = nextId;
     Serial.printf("[CAPTURE] Scan #%lu captured in RAM buffer (%u bytes) [SD Offline]\n", 
-                  (unsigned long)scanCounter, (unsigned int)fb->len);
+                  (unsigned long)scanCounter, (unsigned int)jpgLen);
   }
 
+  if (jpgNeedsFree && jpgBuf) free(jpgBuf);
   esp_camera_fb_return(fb);
 
   // Flash cycle completed during capture - no post-capture delay needed
@@ -2454,8 +2518,17 @@ void handlePreview() {
     server.send(500, "text/plain", "Frame error");
     return;
   }
+  uint8_t* jpgBuf = nullptr;
+  size_t jpgLen = 0;
+  bool jpgNeedsFree = false;
+  if (!frameToJpegPayload(fb, &jpgBuf, &jpgLen, &jpgNeedsFree)) {
+    esp_camera_fb_return(fb);
+    server.send(500, "text/plain", "JPEG encode error");
+    return;
+  }
   server.sendHeader("Access-Control-Allow-Origin", "*");
-  server.send_P(200, "image/jpeg", (const char*)fb->buf, fb->len);
+  server.send_P(200, "image/jpeg", (const char*)jpgBuf, jpgLen);
+  if (jpgNeedsFree && jpgBuf) free(jpgBuf);
   esp_camera_fb_return(fb);
 }
 

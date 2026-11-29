@@ -17,7 +17,7 @@ import urllib.parse
 from PIL import Image
 import numpy as np
 
-# Load TFLite interpreter from tflite_runtime or tensorflow
+# Load TFLite interpreter from tflite_runtime, tensorflow, or ai_edge_litert
 tflite = None
 try:
     import tflite_runtime.interpreter as tflite
@@ -25,7 +25,10 @@ except ImportError:
     try:
         import tensorflow.lite as tflite
     except ImportError:
-        tflite = None
+        try:
+            import ai_edge_litert.interpreter as tflite
+        except ImportError:
+            tflite = None
 
 IMAGE_SIZE = (128, 128)
 DEFAULT_CAMERA_IP = "192.168.4.1"

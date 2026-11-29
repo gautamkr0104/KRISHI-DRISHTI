@@ -1267,7 +1267,7 @@
               <div class="orb-icon orb-violet">🛡️</div>
               <div class="orb-copy">
                 <strong id="gateTitle">Safety Gate Ready</strong>
-                <span id="gateSub">H &le; 1.45 nats &bull; Margin &ge; 0.12</span>
+                <span id="gateSub">H &le; 1.20 nats &bull; Margin &ge; 0.12</span>
               </div>
             </div>
           </div>
@@ -2037,6 +2037,32 @@
         };
       }
 
+      // Edge-energy texture gate (synced with krishi_ai_daemon.py MIN_EDGE_ENERGY = 3.2)
+      let edgeSum = 0.0;
+      for (let row = 0; row < 127; row++) {
+        const base = row * 128;
+        for (let col = 0; col < 127; col++) {
+          const idx = base + col;
+          const gx = Math.abs(lumArr[idx + 1] - lumArr[idx]);
+          const gy = Math.abs(lumArr[idx + 128] - lumArr[idx]);
+          edgeSum += Math.hypot(gx, gy);
+        }
+      }
+      const edgeEnergy = edgeSum / (127 * 127);
+      if (edgeEnergy < 3.2) {
+        return {
+          crop: "Invalid",
+          disease: "Flat Surface / No Leaf Texture",
+          pathogen: "Green surface lacks leaf venation structure (paper, wall, or plastic)",
+          confidence: "0.0",
+          status: "UNCERTAIN",
+          organic: "Aim camera at an actual leaf with visible veins and surface texture.",
+          chemical: "No spray action: no leaf tissue verified in frame.",
+          entropy: "0.00",
+          probs: [0, 0, 0, 0, 0, 0]
+        };
+      }
+
       let probs = [];
       if (modelReady && tfliteModel) {
         let tfImg = null;
@@ -2090,7 +2116,7 @@
         chemRec = `Withheld: relative humidity is ${Math.round(currentTelemetry.humidity)}%. Late blight spores stay dormant below 85% RH. Fungicide suppressed; inspect for abiotic chlorosis instead.`;
       }
 
-      if (maxProb >= 0.50 && entropy <= 1.45 && margin >= 0.12) {
+      if (maxProb >= 0.50 && entropy <= 1.20 && margin >= 0.12) {
         return {
           crop: match.crop,
           disease: match.disease,
@@ -2099,21 +2125,6 @@
           status: match.status,
           organic: match.organic,
           chemical: chemRec,
-          entropy: entropy.toFixed(2),
-          probs,
-          topIdx: maxIdx
-        };
-      }
-
-      if (maxProb >= 0.30 || margin >= 0.05) {
-        return {
-          crop: match.crop,
-          disease: match.disease,
-          pathogen: `${match.pathogen} (early lesion or low contrast sample)`,
-          confidence: confPercent,
-          status: "UNCERTAIN",
-          organic: `Symptoms suggest possible ${match.crop} ${match.disease} (${confPercent}%). Prune isolated symptomatic leaflets and keep the canopy ventilated.`,
-          chemical: `Withheld (low confidence, ${confPercent}%). Do not spray without a second confirming symptom or an agronomist review. Retake the photo in direct sunlight at 10 cm.`,
           entropy: entropy.toFixed(2),
           probs,
           topIdx: maxIdx
