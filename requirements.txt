@@ -1,0 +1,9 @@
+# KRISHI-DRISHTI Edge AI Daemon & Verification Dependencies
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# Install ONE of the following TFLite runtimes depending on your platform:
+# - For Raspberry Pi / Termux / Linux ARM64 (lightweight): tflite-runtime>=2.14.0
+# - For Windows / macOS / x86_64 Desktop: tensorflow>=2.15.0
+tflite-runtime>=2.14.0; platform_system == "Linux"
+tensorflow>=2.15.0; platform_system != "Linux"

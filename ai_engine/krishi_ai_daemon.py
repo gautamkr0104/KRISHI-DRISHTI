@@ -2,7 +2,7 @@
 KRISHI-DRISHTI: Headless Edge AI Co-Processor Daemon
 -----------------------------------------------------
 Author: Gautam Kumar / KRISHI-DRISHTI Project
-Architecture: MobileNetV3 INT8 Quantized Interpreter Daemon
+Architecture: MobileNetV3 Float16 Quantized (Float32 I/O) Interpreter Daemon
 Execution Environment: Samsung Galaxy A03 (Termux / Android Python / Local Edge)
 Operation: 100% Offline over Local Wi-Fi Mesh (SoftAP: KRISHI-DRISHTI @ 192.168.4.1)
 """

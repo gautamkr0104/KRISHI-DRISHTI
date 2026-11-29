@@ -1,0 +1,37 @@
+name: KRISHI-DRISHTI CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  cpp-firmware-tests:
+    name: C++ MicroclimateTracker Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile & Run C++ Tests (-Wall -Wextra -Werror)
+        run: |
+          g++ -Wall -Wextra -Werror -std=c++11 \
+            tests/test_microclimate_tracker.cpp \
+            firmware/KRISHI_DRISHTI_Controller/MicroclimateTracker.cpp \
+            -o test_tracker
+          ./test_tracker
+
+  python-ai-tests:
+    name: Python Edge-AI & Gating Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy Pillow tensorflow
+      - name: Run Automated Unit & Integration Suite
+        run: python tests/test_ai_pipeline.py
