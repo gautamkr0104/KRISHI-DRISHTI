@@ -9,7 +9,7 @@
 
 <!-- 2. ANIMATED TYPING SVG #1: HERO TICKER -->
 <a href="https://github.com/gautamkr0104/KRISHI-DRISHTI">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=2500&pause=800&color=00E676&center=true&vCenter=true&width=440&height=42&lines=100%25+Offline+Edge-AI+Screening;Zero+Cloud+%7C+Zero+App+Install;6-Gate+Epistemic+Safety+Filter;Built+for+%E2%82%B91%2C480+INR+(%2418+USD)" width="100%" alt="Hero Typing Animation"/>
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=2500&pause=800&color=00E676&center=true&vCenter=true&width=440&height=42&lines=100%25+Offline+Edge-AI+Screening;Zero+Cloud+%7C+Zero+App+Install;6-Stage+Safety+Validation+Filter;Built+for+%E2%82%B91%2C480+INR+(%2418+USD)" width="100%" alt="Hero Typing Animation"/>
 </a>
 
 <br/>
@@ -67,7 +67,7 @@ flowchart TD
   <img src="https://user-images.githubusercontent.com/73097560/115834477-dbab4500-a447-11eb-908a-139a6edaec5c.gif" width="100%" alt="Animated Divider"/>
 </div>
 
-## 🛡️ 6-Gate Epistemic Safety Filter
+## 🛡️ 6-Stage Safety Filter
 
 <div align="center">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=15&duration=2500&pause=800&color=D500F9&center=true&vCenter=true&width=440&height=34&lines=Blocks+Palms%2C+Soil+%26+White+Paper;Blocks+Flat+Green+Chart+Paper;Outputs+RETAKE+Instead+of+Hallucination" width="100%" alt="Safety Gate Ticker"/>
@@ -125,7 +125,7 @@ The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hour
 | **DHT11 Canopy Probe** | ₹57 |
 | **8GB MicroSD (FAT32)** | ₹175 |
 | **Pushbutton + Wiring** | ₹10 |
-| **TOTAL SYSTEM TRIAD** | **₹1,480** |
+| **TOTAL HARDWARE** | **₹1,480** |
 
 </details>
 

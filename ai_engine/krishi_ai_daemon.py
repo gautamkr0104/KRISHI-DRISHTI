@@ -155,8 +155,7 @@ class KrishiAIDaemon:
 
     def run_inference(self, pil_img, telemetry=None):
         """
-        Runs genuine inference and returns real probabilities, confidence, and uncertainty flags.
-        Zero Math.random() or simulated numbers.
+        Runs TFLite inference on the image and applies pre/post-inference safety gates.
         """
         t0 = time.perf_counter()
         tensor, foliar_ratio = self.preprocess_image(pil_img)
@@ -323,7 +322,7 @@ class KrishiAIDaemon:
             with urllib.request.urlopen(req, timeout=3) as resp:
                 return resp.status == 200
         except Exception as e:
-            print(f"[!] Failed to beam diagnosis to camera: {e}")
+            print(f"[!] Failed to send diagnosis to camera: {e}")
             return False
 
     def start_polling(self):
@@ -340,7 +339,7 @@ class KrishiAIDaemon:
                         img = self.fetch_leaf_image(scan_count)
                         if img:
                             print(f"[INFERENCE] Running TFLite on Scan #{scan_count} ({img.size[0]}x{img.size[1]})...")
-                            # Extract genuine live canopy telemetry from Camera SoftAP bridge
+                            # Read live canopy telemetry from Camera SoftAP bridge
                             live_telemetry = None
                             if status.get("telemetry_available") and "humidity" in status:
                                 live_telemetry = {
