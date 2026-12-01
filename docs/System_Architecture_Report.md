@@ -119,9 +119,9 @@ The 7,710 training records reconcile into exactly 6,965 unique SHA-256 image has
 
 ### 6.4 Scientific Uncertainty & Plausibility Gating
 To prevent misleading predictions when pointed at bare soil, weeds, or hands:
-* **Foliar Plausibility Ratio:** Evaluates green chlorophyll and necrotic pigmentation; rejects images with $< 12\%$ foliar tissue (`NON_LEAF` status).
-* **Peripheral Dark Void Gate:** Intercepts frames where dark perimeter pixels exceed $45\%$, preventing misclassification of black background cloths or unshielded flash drop-offs.
-* **Shannon Information Entropy:** Computes $H = -\sum_{i=1}^6 p_i \ln p_i$. Ambiguous or uniform probability spreads ($H > 1.45$ nats or $p_{\max} < 0.50$) trigger an explicit `UNCERTAIN` advisory, prompting the farmer to steady the wand.
+* **Foliar Plausibility & Skin/Soil Guard:** Evaluates green chlorophyll and necrotic pigmentation; rejects images with $< 21\%$ foliar tissue or smooth skin/bare soil signatures (`NON_LEAF` status).
+* **Peripheral Dark Void & Texture Gate:** Intercepts frames where dark perimeter pixels exceed $35\%$ or mean Sobel edge energy falls below $3.20$ (blocking flat green paper/walls).
+* **Shannon Information Entropy:** Computes $H = -\sum_{i=1}^6 p_i \ln p_i$. Ambiguous or uniform probability spreads ($H > 1.20$ nats, $p_{\max} < 0.50$, or margin $< 0.12$) trigger an explicit `UNCERTAIN` advisory, prompting the farmer to steady the wand.
 
 ### 6.5 Core Scientific Principles & Real-World Engineering Findings
 

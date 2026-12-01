@@ -90,7 +90,7 @@ flowchart TD
 
 $$\mathbf{\text{Outbreak}} = \mathbf{\text{Host}} + \mathbf{\text{Pathogen}} + \mathbf{\text{Microclimate}}$$
 
-The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hours** ($\text{RH} > 85\%$, $18^\circ\text{C}–24.5^\circ\text{C}$ for $> 6\text{ hrs}$) to warn farmers **before** necrosis spreads, decaying risk at `2x` during dry spells.
+The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hours** ($\text{RH} \ge 85\%$, $15^\circ\text{C}–24.5^\circ\text{C}$ for $> 6\text{ hrs}$) to warn farmers **before** necrosis spreads, decaying risk at `2x` during dry spells.
 
 <div align="center">
   <img src="https://user-images.githubusercontent.com/73097560/115834477-dbab4500-a447-11eb-908a-139a6edaec5c.gif" width="100%" alt="Animated Divider"/>
@@ -118,6 +118,7 @@ The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hour
 | Component | Cost |
 | :--- | :---: |
 | **ESP32-S CAM + OV2640/OV5640** | ₹646 |
+| *(OV2640 auto-tuned to UXGA `1600×1200`, `LENC/AEC2`)* | — |
 | **ESP32-CAM-MB USB Shield** | ₹92 |
 | **ESP32 DevKit V1 Controller** | ₹350 |
 | **SSD1306 0.96" OLED (128×64)** | ₹150 |

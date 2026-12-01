@@ -94,7 +94,7 @@ KRISHI-DRISHTI correlates **visual foliar feature maps** with **canopy microclim
 * **Early Blight Risk Envelope:** Canopy temperatures between $24^\circ\text{C} - 29^\circ\text{C}$ with fluctuating wet/dry leaf spells.
 * **Information Entropy Gating ($H$):**
   $$H = -\sum_{i=1}^6 p_i \ln p_i$$
-  If $H > 1.45$ nats or maximum probability $p_{\max} < 50\%$, the system flags the image as `UNCERTAIN`, preventing false positive diagnoses on non-target vegetation or bare soil.
+  If $H > 1.20$ nats or maximum probability $p_{\max} < 50\%$ (or margin $< 12\%$), the system flags the image as `UNCERTAIN`, preventing false positive diagnoses on non-target vegetation or bare soil.
 
 ---
 

@@ -2122,8 +2122,24 @@ bool initialiseCamera() {
 
     Serial.printf("[CAM] Sensor Identified: %s (PID: 0x%04X)\n", sensorModel.c_str(), s->id.PID);
     s->set_brightness(s, 0);
-    s->set_contrast(s, 0);
+    s->set_contrast(s, 1);    // Slight contrast boost for clearer lesion/vein edges
     s->set_saturation(s, 0);
+    s->set_whitebal(s, 1);
+    s->set_awb_gain(s, 1);
+    s->set_exposure_ctrl(s, 1);
+    s->set_aec2(s, 1);        // DSP auto-exposure prevents flash blow-out
+    s->set_gainceiling(s, (gainceiling_t)2); // Cap gain at 4x to prevent grain/noise
+    s->set_bpc(s, 1);         // Black pixel correction
+    s->set_wpc(s, 1);         // White pixel correction
+    s->set_raw_gma(s, 1);     // Gamma correction
+    s->set_lenc(s, 1);        // Lens shading correction (removes dark corners)
+
+    if (s->id.PID == 0x2640 && psramAvailable) {
+      // OV2640 max native 2MP resolution (1600x1200) + higher JPEG quality (8)
+      s->set_framesize(s, FRAMESIZE_UXGA);
+      s->set_quality(s, 8);
+      Serial.println("[CAM] OV2640 tuned to UXGA (1600x1200), JPEG quality=8, LENC/AEC2 enabled.");
+    }
   }
 
   // Warmup test frame with brief settle
@@ -2290,9 +2306,11 @@ void handleCapture() {
   Serial.println("[CAPTURE] Flash illuminated. Settling sensor exposure (200 ms)...");
   delay(200);
 
-  // Flush any pre-exposure frame so sensor AEC/AGC adapts to full flash illumination
-  camera_fb_t* stale_fb = esp_camera_fb_get();
-  if (stale_fb) esp_camera_fb_return(stale_fb);
+  // Flush 2 pre-exposure frames so OV2640 AEC/AGC fully adapts to flash illumination
+  for (int flush = 0; flush < 2; flush++) {
+    camera_fb_t* stale_fb = esp_camera_fb_get();
+    if (stale_fb) esp_camera_fb_return(stale_fb);
+  }
 
   camera_fb_t* fb = esp_camera_fb_get();
   // Turn flash OFF immediately after capture to eliminate thermal & power rail stress
