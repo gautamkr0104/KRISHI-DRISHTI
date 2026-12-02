@@ -187,7 +187,7 @@ python tests/run_all_tests.py
 <div align="center">
 
 <a href="https://github.com/gautamkr0104/KRISHI-DRISHTI">
-  <img src="https://github-readme-stats.vercel.app/api/pin/?username=gautamkr0104&repo=KRISHI-DRISHTI&theme=tokyonight&border_color=00E676&title_color=00E676&icon_color=00E5FF" alt="KRISHI-DRISHTI Repo Card"/>
+  <img src="./assets/repo_card.svg" alt="KRISHI-DRISHTI Repo Card"/>
 </a>
 
 <br/><br/>

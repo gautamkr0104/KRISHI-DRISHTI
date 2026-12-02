@@ -1,0 +1,33 @@
+name: Update Repo Card SVG
+
+on:
+  schedule:
+    - cron: "45 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-card-svg
+  cancel-in-progress: true
+
+jobs:
+  render-repo-card:
+    name: Render Repository Card SVG
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate repo card SVG
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pwsh -NoProfile -File ./scripts/update-repo-card.ps1 -Owner "${{ github.repository_owner }}" -Repo "KRISHI-DRISHTI"
+
+      - name: Commit updated repo card SVG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/repo_card.svg
+          git diff --staged --quiet || (git commit -m "chore: update repository card SVG" && git push)
