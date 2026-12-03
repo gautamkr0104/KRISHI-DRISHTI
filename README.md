@@ -52,9 +52,9 @@ Smallholder farmers (< 2 hectares) lose **35%–70%** of tomato and potato harve
 
 ```mermaid
 flowchart TD
-    A["👆 1. Farmer Presses GPIO 27 Trigger"] --> B["📷 2. ESP32-CAM Head<br/>OV5640 + Flash + 8cm Shroud<br/>SoftAP: 192.168.4.1"]
+    A["👆 1. Farmer Presses GPIO 27 Trigger"] --> B["📷 2. ESP32-CAM Head<br/>OV2640/OV5640 + Flash + 8cm Shroud<br/>SoftAP: 192.168.4.1"]
     B --> C["📱 3. Pocket AI Engine<br/>Any Phone Browser (WASM) or Python<br/>MobileNetV3 + 6-Gate Filter"]
-    D["🌡️ 4. DHT11 Canopy Probe<br/>GPIO 18 Temp + RH%"] --> E["📟 5. Handheld Wand OLED<br/>Diagnosis + Dual-Tier Cure<br/>128x64 4-Page Carousel"]
+    D["🌡️ 4. DHT11 Canopy Probe<br/>GPIO 18 Temp + RH%"] --> E["📟 5. Handheld Wand OLED<br/>Diagnosis + Dual-Tier Cure<br/>128x64 5-Page Carousel"]
     C --> E
     style A fill:#0C2B1D,stroke:#00E676,color:#FFFFFF
     style B fill:#06283D,stroke:#00E5FF,color:#FFFFFF
@@ -99,14 +99,14 @@ The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hour
 ## 📊 Verified Benchmarks
 
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=15&duration=2400&pause=800&color=FFD600&center=true&vCenter=true&width=440&height=34&lines=2.03+MB+Float16+MobileNetV3+Model;92.98%25+Accepted+Botanical+Accuracy;100%25+Non-Leaf+%26+OOD+Rejection" width="100%" alt="Benchmarks Ticker"/>
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=15&duration=2400&pause=800&color=FFD600&center=true&vCenter=true&width=440&height=34&lines=2.03+MB+Float16+MobileNetV3+Model;98.28%25+Accepted+Botanical+Accuracy;100%25+Non-Leaf+%26+OOD+Rejection" width="100%" alt="Benchmarks Ticker"/>
 </div>
 
 | Metric | Result |
 | :--- | :--- |
 | **TFLite Model** | **2.03 MB** (Float16 weights, Float32 I/O) |
-| **Inference Speed** | **~4.9 ms** (Host) / **~12–15 ms** (Mobile) |
-| **60-Specimen Test** | **88.33% Strict** / **92.98% Accepted** |
+| **Inference Speed** | **5.57 ms mean** (Host CPU Reference) |
+| **60-Specimen Test** | **95.00% Strict (57/60)** / **98.28% Accepted (57/58)** |
 | **OOD Rejection** | **100% Blocked** (Palms, walls, paper) |
 | **Battery Life** | **38+ Hours** (10,000 mAh power bank) |
 

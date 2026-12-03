@@ -12,8 +12,8 @@
 ## 1. Abstract
 Foliar plant blights—specifically Late Blight (*Phytophthora infestans*, an oomycete water mold) and Early Blight (*Alternaria solani*, a true ascomycete fungus)—cause up to 35% yield destruction in Indian potato and tomato cultivation annually. Marginal and smallholder farmers (< 2 hectares) cannot access expensive laboratory diagnostic kits (₹15,000–₹30,000) or high-speed cellular cloud apps in rural areas with zero connectivity.
 
-**KRISHI-DRISHTI** is a low-cost (< ₹1,500 INR / $18 USD), 100% offline-first agritech system comprising:
-1. **A Camera Unit:** An AI-Thinker ESP32-CAM with an OV5640 5MP sensor, 8GB MicroSD (SD_MMC 1-bit mode), and high-intensity LED flash.
+**KRISHI-DRISHTI** is a low-cost (< ₹1,500 INR / $18 USD; exact unit BOM: ₹1,480), 100% offline-first agritech system comprising:
+1. **A Camera Unit:** An AI-Thinker ESP32-CAM with an OV2640/OV5640 sensor (OV2640 auto-tuned to UXGA `1600×1200`), 8GB MicroSD (SD_MMC 1-bit mode), and high-intensity LED flash.
 2. **A Handheld Controller Wand:** An ESP32 DevKit V1 with an SSD1306 OLED display, active-low multifunction button (GPIO 27), and canopy microclimate telemetry (DHT11 on GPIO 18).
 3. **A Universal Headless Edge AI Co-Processor:** Any standard smartphone (Android or iOS / iPhone / any manufacturer) or pocket tablet running an offline MobileNetV3 WebAssembly neural engine in the farmer's pocket without cell service, internet data, or app store installation. (Empirically benchmarked on low-end hardware down to an entry-level Samsung Galaxy A03 / Cortex-A55).
 
@@ -37,13 +37,13 @@ Commercial smartphone apps only perform **reactive** classification after leaves
 ```mermaid
 flowchart TD
     Farmer["Farmer holds KRISHI-DRISHTI Wand"] -->|Presses [SCAN] Button (GPIO 27)| Wand["ESP32 DevKit V1 (Controller)"]
-    Wand -->|Wi-Fi HTTP GET /api/capture| Cam["AI-Thinker ESP32-CAM\n(OV5640 5MP + GPIO 4 Flash)"]
+    Wand -->|Wi-Fi HTTP GET /api/capture| Cam["AI-Thinker ESP32-CAM\n(OV2640/OV5640 + GPIO 4 Flash)"]
     Cam -->|Saves High-Res UXGA JPEG to SDMMC| SD["8GB MicroSD Card\n(Write Verified >= 512B)"]
     Cam -->|Broadcasts New scan_id| Phone["Any Smartphone (Android / iOS in pocket)\nHeadless Offline Neural Server"]
     Phone -->|Pulls Image via SoftAP & Runs MobileNetV3| AI["TFLite Neural Engine\nShannon Entropy Gating"]
     AI -->|HTTP GET /api/diagnosis/set| Cam["ESP32-CAM Bridge Buffer"]
     Wand -->|Polls /api/diagnosis/latest (Non-Blocking)| Cam
-    Wand -->|Renders 4-Page Diagnosis & Cure Carousel| OLED["SSD1306 OLED Screen (I2C)"]
+    Wand -->|Renders 5-Page Diagnosis & Cure Carousel| OLED["SSD1306 OLED Screen (I2C)"]
 ```
 
 ---
@@ -52,13 +52,13 @@ flowchart TD
 
 | Component / Solution | Commercial Agritech Lab | Typical Cloud Agritech App | KRISHI-DRISHTI (Our Project) |
 | :--- | :--- | :--- | :--- |
-| **Hardware Diagnostic Tool** | ₹25,000 – ₹60,000 | Requires ₹15,000+ 5G Phone | **₹1,514 INR Total** |
+| **Hardware Diagnostic Tool** | ₹25,000 – ₹60,000 | Requires ₹15,000+ 5G Phone | **₹1,480 INR Total** |
 | **Internet Requirement** | High (Cloud API) | Mandatory 4G/5G data | **100% Offline (Zero Data)** |
 | **Recurring Cloud API Fee** | ₹500 – ₹1,500 / month | ₹200 – ₹500 / month | **₹0.00 (Zero Recurring Cost)** |
-| **Canopy Incubation Sensor** | ₹8,000 weather station | Not Available | **Integrated DHT11 (₹57)* |
+| **Canopy Incubation Sensor** | ₹8,000 weather station | Not Available | **Integrated DHT11 (₹57)\*** |
+| **Target User** | Industrial Agro-Farms | Urban Gardeners | **Marginal Indian Farmers** |
 
 *\*Note on DHT11 Sensor: Measures ambient canopy temperature and relative humidity incubation conditions favorable for Phytophthora infestans sporulation and germination (Hyre/Wallin disease triangle); does not directly detect microscopic airborne spores or surface leaf wetness film.*
-| **Target User** | Industrial Agro-Farms | Urban Gardeners | **Marginal Indian Farmers** |
 
 ---
 
@@ -132,7 +132,7 @@ In botanical pathology, Late Blight on both Tomato (*Solanum lycopersicum*) and 
 
 #### B. The Optical Shroud is a Physical Acquisition Constraint, Not an OOD Shield
 The 3D-printed cylindrical optical shroud (8–10 cm depth) performs two critical optical functions:
-1. **Mechanical Focal Distance Enforcement:** Fixes the subject distance to the OV5640 lens hyperfocal sweet spot, preventing severe macro blur.
+1. **Mechanical Focal Distance Enforcement:** Fixes the subject distance to the OV2640/OV5640 lens hyperfocal sweet spot, preventing severe macro blur.
 2. **Ambient Stray Light Suppression:** Diffuses harsh directional sunlight and prevents long oblique shadows that convolutional edge filters misinterpret as necrotic lesion boundaries.
 * **Limitation:** The shroud **does not and cannot function as an out-of-distribution (OOD) biological shield**. If an alien green leaf (such as a tea leaf or hibiscus) is inserted into the shroud, its chlorophyll pigments, veins, and natural leaf curvature can satisfy foliar plausibility and trigger high model confidence (as evidenced by our empirical test where an alien tea leaf reached 87.0% false confidence for Late Blight). The shroud stabilizes image capture; it does not replace botanical domain boundary enforcement.
 
@@ -147,7 +147,7 @@ Evaluating 15 unencountered open-web photographs from Wikimedia Commons provided
 * Furthermore, scraping arbitrary internet datasets without cryptographic deduplication introduces severe risks: 15–30% crowdsourced label noise, capacity saturation of low-parameter edge architectures (MobileNetV3-Small), and hidden benchmark contamination.
 
 ### 6.6 The Next Defining Milestone: Hardware Field Validation Protocol
-The definitive proof of KRISHI-DRISHTI's real-world diagnostic reliability cannot come from internet web crawls. It must come from **images captured directly by the KRISHI-DRISHTI hardware wand (ESP32-CAM OV5640 with optical shroud) in authentic agricultural fields**.
+The definitive proof of KRISHI-DRISHTI's real-world diagnostic reliability cannot come from internet web crawls. It must come from **images captured directly by the KRISHI-DRISHTI hardware wand (ESP32-CAM OV2640/OV5640 with optical shroud) in authentic agricultural fields**.
 * **Field Validation Protocol:** Defined in `tests/hardware_field_captures/FIELD_VALIDATION_PROTOCOL.md` and automated via `tests/validate_hardware_field_captures.py`.
 * **Standardized Metadata:** Every field capture must log `capture_id`, `shroud_status` (attached/detached), `dht11_temp_c`, `dht11_humidity_pct`, `lighting_condition` (daylight/diffuse/shrouded), and independent expert pathologist verification.
 * **Target Objective:** Quantify exact 6-class vs. pathogen correlation on the genuine hardware sensor pipeline under real farm conditions.
@@ -165,7 +165,7 @@ All source code, CAD files, schematics, and model weights are released freely un
 The Controller wand (ESP32 DevKit V1) operates as a Wi-Fi Station associating to the Camera unit's SoftAP (`KRISHI-DRISHTI` @ 192.168.4.1). The connection pipeline was hardened across three firmware revisions:
 
 ### 8.1 Transmit Power
-Wi-Fi RF transmit power was set to `8.5 dBm` — a stable level for USB-powered ESP32 operation that avoids TG1WDT watchdog resets during Wi-Fi radio bringup. Higher power levels (13–19.5 dBm) caused crashes on USB power, so 8.5 dBm was retained for reliability. Hardware brownout protection is suppressed during Wi-Fi PLL lock (`WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0)`) to prevent resets under radio load.
+Wi-Fi RF transmit power was set to `8.5 dBm` — a stable level for USB-powered ESP32 operation that avoids TG1WDT watchdog resets during Wi-Fi radio bringup. Higher power levels (13–19.5 dBm) caused crashes on USB power, so 8.5 dBm was retained for reliability. Hardware brownout protection is suppressed during initialization (`esp_brownout_disable()` via `esp_private/brownout.h`) to prevent resets under radio load.
 
 ### 8.2 Static IP with DHCP Fallback
 The controller requests static IP `192.168.4.2` (gateway `192.168.4.1`) for deterministic addressing. Because ESP32 static-IP assignment can fail on SoftAP links, the firmware retries with DHCP if static association does not complete within the retry window. The wand cycles between static-IP and DHCP attempts every 5 seconds until linked.
