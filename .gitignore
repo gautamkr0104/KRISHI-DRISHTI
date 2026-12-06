@@ -18,3 +18,12 @@ Desktop.ini
 
 # Editor state
 .vscode/
+
+# Large local training harvests, feature caches, and intermediate checkpoints
+ai_engine/round*_harvest/
+ai_engine/_web10k_feature_cache/
+ai_engine/*.keras
+ai_engine/*_prev.tflite
+ai_engine/_round*_best.weights.h5
+ai_engine/*_candidate.tflite
+ai_engine/colab/

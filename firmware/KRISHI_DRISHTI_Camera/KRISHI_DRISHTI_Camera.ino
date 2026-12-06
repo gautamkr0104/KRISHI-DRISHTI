@@ -1443,8 +1443,9 @@ const char AI_SERVER_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         const g = data[i + 1];
         const b = data[i + 2];
 
-        // A. True foliar chlorophyll (green dominant and elevated above blue)
-        if (g > 35 && g > r && g > b) {
+        // A. True foliar chlorophyll (ExG >= 12 chroma filter; excludes blown-out white sky)
+        const exg = 2 * g - r - b;
+        if (g > 35 && g > r && g > b && exg >= 12 && r < 225) {
           greenChlorophyllPixels++;
         }
         // B. Fungal necrotic tissue (dark brown/olive blight lesion)
@@ -1553,7 +1554,7 @@ const char AI_SERVER_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
       }
 
       // Filter 4: reject non-plant surfaces and backgrounds
-      if (totalFoliarRatio < 0.15 || (neutralRatio > 0.50 && greenRatio < 0.15)) {
+      if (totalFoliarRatio < 0.15 || (neutralRatio > 0.75 && greenRatio < 0.12)) {
         return {
           crop: "Invalid",
           disease: "No Leaf Detected",
@@ -2031,6 +2032,11 @@ void findNextScanNumber() {
 // --------------------------------------------------
 // CAMERA DRIVER INITIALISATION (OV5640 / OV2640 / GC2145)
 // --------------------------------------------------
+static bool hasValidJpegEoi(const uint8_t* buf, size_t len) {
+  return (buf != nullptr && len >= 4 && buf[0] == 0xFF && buf[1] == 0xD8 &&
+          buf[len - 2] == 0xFF && buf[len - 1] == 0xD9);
+}
+
 static bool frameToJpegPayload(camera_fb_t* fb, uint8_t** outBuf, size_t* outLen, bool* outNeedsFree) {
   if (!fb) return false;
   if (fb->format == PIXFORMAT_JPEG) {
@@ -2039,16 +2045,23 @@ static bool frameToJpegPayload(camera_fb_t* fb, uint8_t** outBuf, size_t* outLen
     *outNeedsFree = false;
     return true;
   }
-  uint8_t* jpgBuf = nullptr;
-  size_t jpgLen = 0;
-  if (!frame2jpg(fb, 85, &jpgBuf, &jpgLen) || !jpgBuf || jpgLen == 0) {
-    if (jpgBuf) free(jpgBuf);
-    return false;
+  // GC2145 / RGB565 path: frame2jpg internal buffer caps at ~131072 B (128 KB).
+  // Step down JPEG quality cleanly on the same framebuffer until a complete EOI JPEG fits.
+  const uint8_t qualities[] = {70, 55, 42, 30};
+  for (uint8_t idx = 0; idx < sizeof(qualities); idx++) {
+    uint8_t* jpgBuf = nullptr;
+    size_t jpgLen = 0;
+    if (frame2jpg(fb, qualities[idx], &jpgBuf, &jpgLen) && jpgBuf && jpgLen > 0) {
+      if (hasValidJpegEoi(jpgBuf, jpgLen) && jpgLen < 130000) {
+        *outBuf = jpgBuf;
+        *outLen = jpgLen;
+        *outNeedsFree = true;
+        return true;
+      }
+      free(jpgBuf);
+    }
   }
-  *outBuf = jpgBuf;
-  *outLen = jpgLen;
-  *outNeedsFree = true;
-  return true;
+  return false;
 }
 
 bool initialiseCamera() {
@@ -2085,9 +2098,9 @@ bool initialiseCamera() {
     config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY; // Safer than GRAB_LATEST on marginal PSRAM
     config.fb_location  = CAMERA_FB_IN_PSRAM;
   } else {
-    Serial.println("[CAM WARN] No PSRAM detected. Falling back to SVGA (800x600)");
+    Serial.println("[CAM WARN] No PSRAM detected. Falling back to SVGA (800x600) @ JPEG Q18 (<128KB DRAM cap)");
     config.frame_size   = FRAMESIZE_SVGA;  // 800 x 600
-    config.jpeg_quality = 12;
+    config.jpeg_quality = 18;              // Prevents >131072B DRAM JPEG truncation on detailed foliage
     config.fb_count     = 1;
     config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY;
     config.fb_location  = CAMERA_FB_IN_DRAM;
@@ -2334,6 +2347,31 @@ void handleCapture() {
     return;
   }
 
+  // Guard against 128KB DRAM JPEG truncation on dense foliage when PSRAM is absent
+  bool validEoi = (jpgLen >= 4 && jpgBuf[0] == 0xFF && jpgBuf[1] == 0xD8 &&
+                   jpgBuf[jpgLen - 2] == 0xFF && jpgBuf[jpgLen - 1] == 0xD9);
+  if (!validEoi && !psramAvailable) {
+    Serial.printf("[CAM WARN] Truncated DRAM JPEG (%u B, missing EOI). Stepping to VGA Q22...\n", (unsigned int)jpgLen);
+    if (jpgNeedsFree && jpgBuf) { free(jpgBuf); jpgBuf = nullptr; jpgNeedsFree = false; }
+    esp_camera_fb_return(fb);
+    fb = nullptr;
+    sensor_t* s = esp_camera_sensor_get();
+    if (s) {
+      s->set_framesize(s, FRAMESIZE_VGA);
+      s->set_quality(s, 22);
+    }
+    digitalWrite(FLASH_LED_PIN, HIGH);
+    delay(80);
+    fb = esp_camera_fb_get();
+    digitalWrite(FLASH_LED_PIN, LOW);
+    if (!fb || !frameToJpegPayload(fb, &jpgBuf, &jpgLen, &jpgNeedsFree)) {
+      if (fb) esp_camera_fb_return(fb);
+      server.sendHeader("Access-Control-Allow-Origin", "*");
+      server.send(500, "application/json", "{\"status\":\"error\",\"message\":\"jpeg_retry_failed\"}");
+      return;
+    }
+  }
+
   // 4. Mirror Frame to Dedicated RAM/PSRAM Buffer for Instant Web/AI Streaming
   if (lastRamFrameBuf != nullptr) {
     free(lastRamFrameBuf);
@@ -2355,11 +2393,20 @@ void handleCapture() {
   snprintf(filename, sizeof(filename), "/scan_%06lu.jpg", (unsigned long)nextId);
   size_t written = 0;
 
-  // 5. If SD card is ready, persist frame to SDMMC
+  // 5. If SD card is ready, persist frame to SDMMC in safe 4KB chunks
   if (sdReady) {
     File file = SD_MMC.open(filename, FILE_WRITE);
     if (file) {
-      written = file.write(jpgBuf, jpgLen);
+      size_t off = 0;
+      while (off < jpgLen) {
+        size_t chunk = jpgLen - off;
+        if (chunk > 4096) chunk = 4096;
+        size_t w = file.write(jpgBuf + off, chunk);
+        if (w == 0) break;
+        written += w;
+        off += w;
+      }
+      file.flush();
       file.close();
     }
     if (written >= 512 && written == jpgLen) {

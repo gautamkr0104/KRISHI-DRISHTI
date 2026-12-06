@@ -37,7 +37,7 @@ DEFAULT_POLL_INTERVAL = 1.0
 # Uncertainty Rejection Thresholds (round-2 calibrated on 44 real ESP32-CAM SD scans)
 MIN_CONFIDENCE_THRESHOLD = 0.50  # 50% minimum top-1 probability (frozen round-3 gate constant; validated 59/60 benchmark)
 MAX_ENTROPY_THRESHOLD = 1.20     # Maximum Shannon entropy for decisive classification
-MIN_FOLIAR_RATIO = 0.21          # Reject images with virtually no leaf tissue (faces/palms/vignettes/ceilings);
+MIN_FOLIAR_RATIO = 0.20          # Reject images with virtually no leaf tissue (faces/palms/vignettes/ceilings);
                                  # round-2 calibrated: sits above face_selfie (0.204), below valid PV specimens (0.233+)
 MIN_DECISION_MARGIN = 0.12       # Minimum top1-top2 probability margin (rejects ambiguous / OOD species)
 MAX_DARK_FRACTION = 0.35         # Rejects frames with >35% peripheral dark void (unshielded night flash / off-center leaf)
@@ -82,12 +82,14 @@ class KrishiAIDaemon:
         
         # Check foliar plausibility (reject lens cap, black frame, all-white surface)
         r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-        green_mask = (g > 35) & (g > r) & (g > b)
+        green_mask = (g > 35) & (g > r) & (g > b) & ((2.0 * g - r - b) >= 12.0) & (r < 225)
         green_ratio = float(np.mean(green_mask))
         skin_mask = (r > 95) & (g > 40) & (b > 20) & (r > g) & (g > b) & ((r - g) > 12) & ((r - b) > 20)
         skin_ratio = float(np.mean(skin_mask))
         nec_mask = (~green_mask) & (r > 40) & (g > 30) & (b < 110) & (r >= g) & ((r - g) < 45) & ((r + g) > (2.2 * b))
         nec_ratio = float(np.mean(nec_mask))
+        glare_ratio = float(np.mean((r > 225) & (g > 225) & (b > 225)))
+        neutral_ratio = float(np.mean((np.abs(r - g) < 18) & (np.abs(g - b) < 18) & (np.abs(r - b) < 22)))
 
         # Distinguish smooth human skin / bare soil from textured necrotic blight lesions
         lum = arr.mean(axis=2)
@@ -105,11 +107,15 @@ class KrishiAIDaemon:
             brown_lum_mean = 255.0
         necrotic_dominant = (nec_ratio > 0.25) and (brown_grad_mean > 18.0) and (brown_lum_mean < 135.0)
 
-        is_foliar = ((g > r * 0.95) & (g > b * 1.05)) | ((r > 60) & (g > 50) & (b < 80))
+        is_foliar = green_mask | nec_mask
         foliar_ratio = float(np.mean(is_foliar))
 
         if skin_ratio > 0.12 and green_ratio < 0.08 and not necrotic_dominant:
             self._reject_reason = "skin"
+            return None, foliar_ratio
+
+        if glare_ratio > 0.30 or (neutral_ratio > 0.75 and green_ratio < 0.12):
+            self._reject_reason = "foliar"
             return None, foliar_ratio
         
         # Check peripheral dark void fraction (unshielded night flash / off-center leaf)

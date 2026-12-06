@@ -27,10 +27,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Tomato Healthy",
-      "confidence": 59.9,
+      "confidence": 81.5,
       "status": "HEALTHY",
       "in_domain_match": true,
-      "latency_ms": 20.74
+      "latency_ms": 23.69
     },
     {
       "filename": "V261110-191524-30fps-auto_exp-tmc_auto_0.jpg",
@@ -39,10 +39,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 40.1,
+      "confidence": 44.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 20.74
+      "latency_ms": 28.05
     },
     {
       "filename": "V261110-191530-30fps-auto_exp-tmc_auto_0.jpg",
@@ -51,10 +51,10 @@
       "ground_truth": "OOD Non-Crop (Paan)",
       "description": "Yellow heart-shaped betel leaf (Piperaceae family)",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 48.1,
+      "confidence": 27.9,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 24.83
+      "latency_ms": 21.34
     },
     {
       "filename": "V261110-191538-30fps-auto_exp-tmc_auto_0.jpg",
@@ -63,10 +63,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 36.7,
+      "confidence": 23.9,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 21.61
+      "latency_ms": 24.85
     },
     {
       "filename": "V261110-191543-30fps-auto_exp-tmc_auto_0.jpg",
@@ -75,10 +75,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 34.1,
+      "confidence": 38.1,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 24.95
+      "latency_ms": 22.78
     },
     {
       "filename": "V261110-191549-30fps-auto_exp-tmc_auto_0.jpg",
@@ -87,10 +87,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 23.6,
+      "confidence": 24.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 20.96
+      "latency_ms": 23.89
     },
     {
       "filename": "V261110-191600-30fps-auto_exp-tmc_auto_0.jpg",
@@ -99,10 +99,10 @@
       "ground_truth": "Tomato Healthy",
       "description": "Healthy green tomato leaflet under nocturnal LED torch",
       "prediction": "Solanaceae Uncertain / Ambiguous",
-      "confidence": 50.6,
+      "confidence": 53.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 26.42
+      "latency_ms": 22.69
     },
     {
       "filename": "V261110-191626-30fps-auto_exp-tmc_auto_0.jpg",
@@ -114,7 +114,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 24.2
+      "latency_ms": 31.13
     },
     {
       "filename": "V261110-191628-30fps-auto_exp-tmc_auto_0.jpg",
@@ -126,7 +126,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 24.95
+      "latency_ms": 25.13
     },
     {
       "filename": "V261110-191634-30fps-auto_exp-tmc_auto_0.jpg",
@@ -138,7 +138,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 23.36
+      "latency_ms": 22.35
     }
   ]
 }

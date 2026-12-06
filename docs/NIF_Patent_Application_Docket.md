@@ -103,8 +103,8 @@ The neural network was trained on the **New Plant Diseases Dataset (Augmented 87
 
 * **Validation Accuracy:** **88.74%** (evaluated across 2,850 unseen real images)
 * **Validation Macro F1 Score:** **0.8863**
-* **Inference Latency:** **5.57 ms mean** on the host-PC TFLite CPU reference interpreter (60-specimen benchmark); mobile-edge latency has not yet been measured on device.
-* **Model Size:** **2.03 MB** (Float16 Post-Training Quantized)
+* **Inference Latency:** **6.65 ms mean** on the host-PC TFLite CPU reference interpreter (60-specimen benchmark, `58/60` strict / `58/59` accepted); mobile-edge latency has not yet been measured on device.
+* **Model Size:** **2.20 MB** (`2,303,708` bytes, Float16 Dual-Head Post-Training Quantized)
 * **Automated Regression Suite:** 13 Python unit/integration tests plus a native C++ firmware harness (`python tests/run_all_tests.py`).
 
 ---

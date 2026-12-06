@@ -97,7 +97,7 @@ The 7,710 training records reconcile into exactly 6,965 unique SHA-256 image has
 2. **Canopy Data Augmentation:** Real-time affine transformations (`RandomFlip`, `RandomRotation(0.12)`, `RandomZoom(0.08)`, `RandomContrast(0.08)`) simulating field flutter and outdoor sun glare.
 3. **Stage 1 (Head Warmup):** 2 epochs with frozen backbone using Adam ($	ext{lr} = 10^{-3}$), training dense classification layer with Dropout (0.25).
 4. **Stage 2 (Deep Fine-Tuning):** 2 epochs unfreezing top 25 convolutional layers ($	ext{lr} = 10^{-4}$) to adapt high-level visual representations directly to foliar lesions.
-5. **Float16 Quantization:** Post-Training Quantization (PTQ) reduces weights to IEEE 754 half-precision float16 (**2.03 MB** / 2,123,856 bytes for the shipped model, SHA-256: `a2a4c9f6134ec0de4b7c0654ce367a19afd86d730942d754eea5ab2a96186404`), with standard Float32 input/output interfaces (`[1, 128, 128, 3]` raw pixels and `[1, 6]` probabilities with built-in Softmax). Measured inference latency is **5.57 ms mean** on the host-PC CPU reference interpreter with XNNPACK across the 60-specimen benchmark; mobile-edge latency has not been measured on device.
+5. **Float16 Quantization (Dual-Head Open-Set Calibration):** Post-Training Quantization (PTQ) reduces weights to IEEE 754 half-precision float16 (**2.20 MB** / 2,303,708 bytes for the shipped model, SHA-256: `46497b5a176266610a432d4dca5cc5d5a5dc0683c0a892b0d6b6d4449e3a2d53`), with standard Float32 input/output interfaces (`[1, 128, 128, 3]` raw pixels and `[1, 6]` probabilities combining calibrated temperature-scaled logits with a learned OOD sigmoid gate). Measured inference latency is **6.65 ms mean** on the host-PC CPU reference interpreter with XNNPACK across the 60-specimen benchmark; mobile-edge latency has not been measured on device.
 
 ### 6.3 Empirical Performance Metrics
 | Metric | Benchmark Result | Practical Agricultural Significance |
@@ -110,16 +110,17 @@ The 7,710 training records reconcile into exactly 6,965 unique SHA-256 image has
 | **Potato Late Blight** | P 68.92% / R 98.76% / **F1 0.8119** | High recall, low precision; absorbs tomato late-blight frames |
 | **Potato Early Blight** | P 98.09% / R 95.26% / **F1 0.9665** | Most reliable blight class |
 | **Potato Healthy** | P 98.46% / R 98.03% / **F1 0.9824** | Most reliable class overall |
-| **60-Specimen Botanical Benchmark** | **95.00% Strict / 98.28% Accepted** | 57/60 strict 6-class match; 57/58 accepted-frame accuracy (96.67% coverage, 2 frames gated UNCERTAIN); pathogen-family match 57/60 reported separately |
-| **PlantDoc Held-Out Unseen Test Partition** | **22.58% Raw $ightarrow$ 60.00% Accepted** | Hash-level holdout manifest (`PLANTDOC_HOLDOUT_MANIFEST.json`). 93 unseen images (100% excluded from training, 0 duplicate hashes): 21/93 raw accuracy, 21/35 accepted-frame accuracy, 58 frames gated UNCERTAIN; full adaptation corpus (487 images): 32.44% raw (158/487) / 73.49% accepted (158/215) |
-| **Field Night-Flash & OOD Audit** | **1/6 In-Domain (16.7%) / 4/4 OOD Gated (100%)** | Unshielded torch flash creates specular central hotspots confused with necrotic margins (5/6 misdiagnosed or gated). All 4 alien non-crop leaves (Hibiscus) safely intercepted by dark-void gating |
+| **60-Specimen Botanical Benchmark** | **96.67% Strict / 98.31% Accepted** | 58/60 strict 6-class match; 58/59 accepted-frame accuracy (98.33% coverage, 1 frame gated UNCERTAIN); pathogen-family match 58/60 reported separately (`0` cross-crop Late Blight errors) |
+| **Unseen `<=2MP` Shrub OOD Stress Test** | **98.0% Rejected (49/50)** | GC2145-simulated 50-image unseen holdout (hibiscus, marigold, rose, hands, faces, sky); `8/8` OOD and `3/4` real Tomato leaves verified on live ESP32-CAM GC2145 microSD captures |
+| **PlantDoc Held-Out Unseen Test Partition** | **22.58% Raw $\rightarrow$ 60.00% Accepted** | Hash-level holdout manifest (`PLANTDOC_HOLDOUT_MANIFEST.json`). 93 unseen images (100% excluded from training, 0 duplicate hashes): 21/93 raw accuracy, 21/35 accepted-frame accuracy, 58 frames gated UNCERTAIN; full adaptation corpus (487 images): 32.44% raw (158/487) / 73.49% accepted (158/215) |
+| **Field Night-Flash & OOD Audit** | **1/6 In-Domain (16.7%) / 4/4 OOD Gated (100%)** | Unshielded torch flash creates specular central hotspots confused with necrotic margins (5/6 misdiagnosed or gated). All 4 alien non-crop leaves (Hibiscus, Betel) safely intercepted by dark-void / OOD gating |
 | **Exploratory Open-Web Specimens** | **15 Wikimedia Commons Images** | Evaluated on unencountered internet photography. Demonstrates shadow susceptibility on healthy potato and high-confidence false acceptance on alien tea leaf (87.0%) |
-| **Model Size (Quantized TFLite)** | **2.03 MB (2,123,856 bytes)** | Universal: Fully cached in RAM on any low-RAM smartphone (1GB+ RAM, Android/iOS) |
-| **Edge Inference Latency** | **5.57 ms Mean (Host CPU Reference)** | 60-specimen benchmark mean on host CPU (Intel i5 with XNNPACK), `tests/benchmark_60_specimens_report.json`; mobile-edge latency not yet measured on device |
+| **Model Size (Quantized TFLite)** | **2.20 MB (2,303,708 bytes)** | Universal: Fully cached in RAM on any low-RAM smartphone (1GB+ RAM, Android/iOS) |
+| **Edge Inference Latency** | **6.65 ms Mean (Host CPU Reference)** | 60-specimen benchmark mean on host CPU with XNNPACK, `tests/benchmark_60_specimens_report.json`; mobile-edge latency not yet measured on device |
 
 ### 6.4 Scientific Uncertainty & Plausibility Gating
 To prevent misleading predictions when pointed at bare soil, weeds, or hands:
-* **Foliar Plausibility & Skin/Soil Guard:** Evaluates green chlorophyll and necrotic pigmentation; rejects images with $< 21\%$ foliar tissue or smooth skin/bare soil signatures (`NON_LEAF` status).
+* **Foliar Plausibility & Skin/Soil Guard:** Evaluates Excess Green (ExG) chlorophyll and necrotic pigmentation; rejects images with $< 20\%$ foliar tissue (`ExG >= 12` & `greenRatio >= 0.20`), overexposed sky/whiteout, or smooth skin/bare soil signatures (`NON_LEAF` status).
 * **Peripheral Dark Void & Texture Gate:** Intercepts frames where dark perimeter pixels exceed $35\%$ or mean Sobel edge energy falls below $3.20$ (blocking flat green paper/walls).
 * **Shannon Information Entropy:** Computes $H = -\sum_{i=1}^6 p_i \ln p_i$. Ambiguous or uniform probability spreads ($H > 1.20$ nats, $p_{\max} < 0.50$, or margin $< 0.12$) trigger an explicit `UNCERTAIN` advisory, prompting the farmer to steady the wand.
 
@@ -128,7 +129,7 @@ To prevent misleading predictions when pointed at bare soil, weeds, or hands:
 #### A. Pathogen Family Match vs. Discrete 6-Class Classification
 In botanical pathology, Late Blight on both Tomato (*Solanum lycopersicum*) and Potato (*Solanum tuberosum*) is incited by the exact same oomycete water mold, ***Phytophthora infestans***. Similarly, Early Blight on both crops is incited by the fungus ***Alternaria solani***. 
 * Consequently, when a tomato late blight leaf exhibits characteristic water-soaked olive lesions and the neural network predicts `Potato Late Blight`, the system has successfully recognized the **underlying biological pathogen family** (*Phytophthora infestans*).
-* **Strict Scientific Standard:** In KRISHI-DRISHTI's 6-class discrete taxonomy, crop host and disease constitute distinct output classes. Therefore, **pathogen matches are never counted toward exact 6-class classification accuracy**. They are reported strictly as biological pathogen correlations (e.g., 57/60 strict vs. 57/60 pathogen match on the current model).
+* **Strict Scientific Standard:** In KRISHI-DRISHTI's 6-class discrete taxonomy, crop host and disease constitute distinct output classes. Therefore, **pathogen matches are never counted toward exact 6-class classification accuracy**. They are reported strictly as biological pathogen correlations (e.g., 58/60 strict and 58/60 pathogen match on the current model).
 
 #### B. The Optical Shroud is a Physical Acquisition Constraint, Not an OOD Shield
 The 3D-printed cylindrical optical shroud (8–10 cm depth) performs two critical optical functions:

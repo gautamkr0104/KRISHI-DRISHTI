@@ -1942,7 +1942,8 @@
         const g = data[i + 1];
         const b = data[i + 2];
 
-        if (g > 35 && g > r && g > b) {
+        const exg = 2 * g - r - b;
+        if (g > 35 && g > r && g > b && exg >= 12 && r < 225) {
           greenChlorophyllPixels++;
         } else if (r > 40 && g > 30 && b < 110 && r >= g && (r - g) < 45 && (r + g) > (2.2 * b)) {
           necroticLesionPixels++;
@@ -2023,7 +2024,7 @@
         };
       }
 
-      if (totalFoliarRatio < 0.15 || (neutralRatio > 0.50 && greenRatio < 0.15)) {
+      if (totalFoliarRatio < 0.15 || (neutralRatio > 0.75 && greenRatio < 0.12)) {
         return {
           crop: "Invalid",
           disease: "No Leaf Detected",

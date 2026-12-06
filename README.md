@@ -52,7 +52,11 @@ Smallholder farmers (< 2 hectares) lose **35%–70%** of tomato and potato harve
 
 ```mermaid
 flowchart TD
+<<<<<<< HEAD
     A["👆 1. Farmer Presses GPIO 27 Trigger"] --> B["📷 2. ESP32-CAM Head<br/>OV2640/OV5640 + Flash + 8cm Shroud<br/>SoftAP: 192.168.4.1"]
+=======
+    A["👆 1. Farmer Presses GPIO 27 Trigger"] --> B["📷 2. ESP32-CAM Head<br/>OV2640/OV5640/GC2145 + Shroud<br/>SoftAP: 192.168.4.1"]
+>>>>>>> 793ec79 (chore(benchmarks): update model, firmware, and verified Round-11b benchmarks (58/60, 98% OOD))
     B --> C["📱 3. Pocket AI Engine<br/>Any Phone Browser (WASM) or Python<br/>MobileNetV3 + 6-Gate Filter"]
     D["🌡️ 4. DHT11 Canopy Probe<br/>GPIO 18 Temp + RH%"] --> E["📟 5. Handheld Wand OLED<br/>Diagnosis + Dual-Tier Cure<br/>128x64 5-Page Carousel"]
     C --> E
@@ -76,7 +80,7 @@ flowchart TD
 | Gate | Rule | Blocks |
 | :--- | :--- | :--- |
 | **1. Void** | Dark fraction `<= 0.35` | Night flash voids |
-| **2. Foliar** | ExG ratio `>= 0.21` | Palms, faces, soil |
+| **2. Foliar** | ExG ratio `>= 0.20` | Palms, faces, soil, sky |
 | **3. Veins** | Sobel energy `>= 3.20` | Flat green paper |
 | **4. Conf** | Top-1 prob `>= 0.50` | Noisy captures |
 | **5. Margin** | Top1 - Top2 `>= 0.12` | Ambiguous lesions |
@@ -99,15 +103,16 @@ The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hour
 ## 📊 Verified Benchmarks
 
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=15&duration=2400&pause=800&color=FFD600&center=true&vCenter=true&width=440&height=34&lines=2.03+MB+Float16+MobileNetV3+Model;98.28%25+Accepted+Botanical+Accuracy;100%25+Non-Leaf+%26+OOD+Rejection" width="100%" alt="Benchmarks Ticker"/>
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=15&duration=2400&pause=800&color=FFD600&center=true&vCenter=true&width=440&height=34&lines=2.20+MB+Float16+Dual-Head+Model;98.31%25+Accepted+(96.67%25+Strict);98.0%25+Unseen+2MP+OOD+Rejection" width="100%" alt="Benchmarks Ticker"/>
 </div>
 
 | Metric | Result |
 | :--- | :--- |
-| **TFLite Model** | **2.03 MB** (Float16 weights, Float32 I/O) |
-| **Inference Speed** | **5.57 ms mean** (Host CPU Reference) |
-| **60-Specimen Test** | **95.00% Strict (57/60)** / **98.28% Accepted (57/58)** |
-| **OOD Rejection** | **100% Blocked** (Palms, walls, paper) |
+| **TFLite Model** | **2.20 MB** (`2,303,708` bytes, Float16 Dual-Head, Float32 I/O) |
+| **Inference Speed** | **6.65 ms mean** (Host CPU XNNPACK Reference, `bench60`) |
+| **60-Specimen Test** | **96.67% Strict (58/60)** / **98.31% Accepted (58/59)** |
+| **Field & Non-Leaf OOD** | **100% Blocked** (`4/4` field OOD + palms, walls, sky, skin) |
+| **Unseen `<=2MP` Shrub OOD** | **98.0% Blocked (49/50)** · **`8/8` OOD** on ESP32 `GC2145` scans |
 | **Battery Life** | **38+ Hours** (10,000 mAh power bank) |
 
 ## 📦 Interactive Specs (Tap to Expand)
@@ -117,8 +122,8 @@ The **DHT11** (`GPIO 18`) + `MicroclimateTracker` tracks **Wallin/Hyre risk hour
 
 | Component | Cost |
 | :--- | :---: |
-| **ESP32-S CAM + OV2640/OV5640** | ₹646 |
-| *(OV2640 auto-tuned to UXGA `1600×1200`, `LENC/AEC2`)* | — |
+| **ESP32-S CAM + OV2640/OV5640/GC2145** | ₹646 |
+| *(OV2640 `1600×1200` / GC2145 `800×600` auto-tuned)* | — |
 | **ESP32-CAM-MB USB Shield** | ₹92 |
 | **ESP32 DevKit V1 Controller** | ₹350 |
 | **SSD1306 0.96" OLED (128×64)** | ₹150 |
