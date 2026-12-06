@@ -30,7 +30,7 @@
       "confidence": 81.5,
       "status": "HEALTHY",
       "in_domain_match": true,
-      "latency_ms": 23.69
+      "latency_ms": 28.4
     },
     {
       "filename": "V261110-191524-30fps-auto_exp-tmc_auto_0.jpg",
@@ -42,7 +42,7 @@
       "confidence": 44.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 28.05
+      "latency_ms": 35.59
     },
     {
       "filename": "V261110-191530-30fps-auto_exp-tmc_auto_0.jpg",
@@ -54,7 +54,7 @@
       "confidence": 27.9,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 21.34
+      "latency_ms": 28.56
     },
     {
       "filename": "V261110-191538-30fps-auto_exp-tmc_auto_0.jpg",
@@ -66,7 +66,7 @@
       "confidence": 23.9,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 24.85
+      "latency_ms": 35.99
     },
     {
       "filename": "V261110-191543-30fps-auto_exp-tmc_auto_0.jpg",
@@ -78,7 +78,7 @@
       "confidence": 38.1,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 22.78
+      "latency_ms": 28.3
     },
     {
       "filename": "V261110-191549-30fps-auto_exp-tmc_auto_0.jpg",
@@ -90,7 +90,7 @@
       "confidence": 24.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 23.89
+      "latency_ms": 31.62
     },
     {
       "filename": "V261110-191600-30fps-auto_exp-tmc_auto_0.jpg",
@@ -102,7 +102,7 @@
       "confidence": 53.3,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 22.69
+      "latency_ms": 29.22
     },
     {
       "filename": "V261110-191626-30fps-auto_exp-tmc_auto_0.jpg",
@@ -114,7 +114,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 31.13
+      "latency_ms": 34.54
     },
     {
       "filename": "V261110-191628-30fps-auto_exp-tmc_auto_0.jpg",
@@ -126,7 +126,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 25.13
+      "latency_ms": 36.98
     },
     {
       "filename": "V261110-191634-30fps-auto_exp-tmc_auto_0.jpg",
@@ -138,7 +138,7 @@
       "confidence": 0.0,
       "status": "UNCERTAIN",
       "in_domain_match": false,
-      "latency_ms": 22.35
+      "latency_ms": 49.38
     }
   ]
 }
